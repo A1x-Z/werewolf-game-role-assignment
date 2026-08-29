@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  />
+
+  <title>Werewolf Role Assignment | 狼人杀身份分配</title>
+
+  <style>
+    /* =========================================
+       GLOBAL
+    ========================================= */
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg: #07111f;
+      --bg-light: #0f1d31;
+      --panel: rgba(14, 27, 46, 0.88);
+      --panel-light: rgba(26, 43, 67, 0.85);
+
+      --text: #f4f7fb;
+      --muted: #9ba9bc;
+
+      --blue: #6ba5d9;
+      --blue-bright: #8cc9ff;
+
+      --moon: #e8ddbd;
+      --danger: #d86969;
+
+      --border: rgba(255, 255, 255, 0.11);
+
+      --radius: 18px;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family:
+        Inter,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+      overscroll-behavior: none;
+    }
+
+    body {
+      min-height: 100vh;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================
+       BACKGROUND
+    ========================================= */
+
+    .app {
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+
+      background:
+        radial-gradient(
+          circle at 80% 12%,
+          rgba(229, 220, 188, 0.13),
+          transparent 18rem
+        ),
+        radial-gradient(
+          circle at 20% 80%,
+          rgba(62, 92, 137, 0.16),
+          transparent 24rem
+        ),
+        linear-gradient(
+          180deg,
+          #081523 0%,
+          #07101d 60%,
+          #040a12 100%
+        );
+    }
+
+    .moon {
+      position: fixed;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      top: -65px;
+      right: -65px;
+      pointer-events: none;
+
+      background:
+        radial-gradient(
+          circle at 40% 40%,
+          #fffbe7 0%,
+          #e6ddbd 38%,
+          #aaa384 70%,
+          #676559 100%
+        );
+
+      box-shadow:
+        0 0 70px rgba(230, 221, 189, 0.13),
+        0 0 130px rgba(152, 188, 223, 0.07);
+
+      opacity: 0.78;
+    }
+
+    .moon::before,
+    .moon::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(70, 70, 65, 0.13);
+    }
+
+    .moon::before {
+      width: 45px;
+      height: 45px;
+      left: 42px;
+      top: 82px;
+    }
+
+    .moon::after {
+      width: 30px;
+      height: 30px;
+      right: 45px;
+      bottom: 55px;
+    }
+
+    .fog {
+      position: fixed;
+      width: 100%;
+      height: 230px;
+      bottom: 0;
+      left: 0;
+      pointer-events: none;
+
+      background:
+        linear-gradient(
+          to top,
+          rgba(0, 0, 0, 0.75),
+          transparent
+        );
+    }
+
+    /* =========================================
+       SETUP SCREEN
+    ========================================= */
+
+    #setupScreen {
+      position: relative;
+      z-index: 2;
+
+      width: min(760px, 100%);
+      margin: 0 auto;
+      padding: 60px 20px 150px;
+    }
+
+    .hero {
+      margin-bottom: 40px;
+    }
+
+    .eyebrow {
+      color: var(--blue-bright);
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.5rem, 8vw, 4.5rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      margin-bottom: 18px;
+    }
+
+    h1 span {
+      display: block;
+      margin-top: 8px;
+      color: #becbe0;
+      font-size: 0.56em;
+      font-family:
+        Inter,
+        system-ui,
+        sans-serif;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 600px;
+    }
+
+    .section {
+      margin-top: 36px;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 20px;
+      margin-bottom: 13px;
+    }
+
+    .section-heading h2 {
+      font-size: 1.05rem;
+      font-weight: 650;
+    }
+
+    .section-heading p {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .roles-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .role-row {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+
+      min-height: 74px;
+      padding: 12px 12px 12px 18px;
+
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      backdrop-filter: blur(14px);
+    }
+
+    .role-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .role-name {
+      font-size: 1rem;
+      font-weight: 650;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .role-name-en {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 3px;
+    }
+
+    .quantity-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .quantity-btn {
+      width: 42px;
+      height: 42px;
+
+      border: 1px solid var(--border);
+      border-radius: 13px;
+
+      background: var(--panel-light);
+      cursor: pointer;
+
+      font-size: 1.3rem;
+      font-weight: 300;
+
+      transition:
+        transform 0.12s ease,
+        background 0.12s ease;
+    }
+
+    .quantity-btn:active {
+      transform: scale(0.92);
+      background: rgba(78, 111, 151, 0.35);
+    }
+
+    .quantity {
+      width: 28px;
+      text-align: center;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delete-role {
+      width: 34px;
+      height: 34px;
+
+      border: none;
+      background: transparent;
+
+      color: #728096;
+      cursor: pointer;
+
+      font-size: 1.3rem;
+    }
+
+    .delete-role:hover {
+      color: var(--danger);
+    }
+
+    /* =========================================
+       CUSTOM ROLE
+    ========================================= */
+
+    .custom-role-box {
+      background: rgba(9, 20, 35, 0.72);
+      border: 1px dashed rgba(255, 255, 255, 0.17);
+      border-radius: var(--radius);
+
+      padding: 14px;
+
+      display: flex;
+      gap: 10px;
+    }
+
+    .custom-role-box input {
+      flex: 1;
+      min-width: 0;
+
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      outline: none;
+
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+
+      padding: 13px 15px;
+    }
+
+    .custom-role-box input::placeholder {
+      color: #667489;
+    }
+
+    .custom-role-box input:focus {
+      border-color: rgba(137, 196, 249, 0.6);
+    }
+
+    .add-btn {
+      border: 1px solid rgba(127, 185, 235, 0.25);
+      border-radius: 13px;
+      background: rgba(71, 120, 165, 0.25);
+
+      padding: 0 19px;
+
+      color: var(--blue-bright);
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .add-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* =========================================
+       BOTTOM START PANEL
+    ========================================= */
+
+    .start-panel {
+      position: fixed;
+      z-index: 10;
+
+      bottom: 0;
+      left: 0;
+      right: 0;
+
+      background:
+        linear-gradient(
+          to top,
+          rgba(3, 8, 14, 1) 50%,
+          rgba(3, 8, 14, 0)
+        );
+
+      padding: 50px 20px 20px;
+    }
+
+    .start-inner {
+      width: min(720px, 100%);
+      margin: auto;
+    }
+
+    .player-count {
+      text-align: center;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .player-count strong {
+      color: var(--text);
+    }
+
+    .start-btn {
+      width: 100%;
+      height: 58px;
+
+      border: 1px solid rgba(165, 210, 249, 0.35);
+      border-radius: 16px;
+
+      background:
+        linear-gradient(
+          135deg,
+          #376787,
+          #27475f
+        );
+
+      color: white;
+      cursor: pointer;
+
+      font-size: 1rem;
+      font-weight: 700;
+
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+    }
+
+    .start-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* =========================================
+       ASSIGNMENT SCREEN
+    ========================================= */
+
+    #assignmentScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      background:
+        radial-gradient(
+          circle at 50% 25%,
+          #122641,
+          #07111e 53%,
+          #02060b 100%
+        );
+
+      user-select: none;
+      -webkit-user-select: none;
+
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .assignment-content {
+      width: 100%;
+      text-align: center;
+      padding: 30px;
+
+      pointer-events: none;
+    }
+
+    .player-label {
+      color: #7f8fa3;
+      font-size: 0.74rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    #playerNumber {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(3rem, 16vw, 6.8rem);
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .hold-instruction {
+      margin-top: 30px;
+      color: #8696aa;
+      font-size: 0.86rem;
+      line-height: 1.65;
+    }
+
+    /* =========================================
+       HOLD INDICATOR
+    ========================================= */
+
+    .hold-indicator {
+      position: relative;
+
+      width: 68px;
+      height: 68px;
+
+      margin: 30px auto 0;
+    }
+
+    .hold-indicator svg {
+      width: 68px;
+      height: 68px;
+
+      transform: rotate(-90deg);
+    }
+
+    .progress-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 4;
+    }
+
+    .progress-bar {
+      fill: none;
+      stroke: var(--moon);
+      stroke-width: 4;
+      stroke-linecap: round;
+
+      stroke-dasharray: 176;
+      stroke-dashoffset: 176;
+    }
+
+    .hold-indicator.holding .progress-bar {
+      animation: holdProgress 1s linear forwards;
+    }
+
+    @keyframes holdProgress {
+      from {
+        stroke-dashoffset: 176;
+      }
+
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .finger-icon {
+      position: absolute;
+      inset: 0;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      font-size: 1.3rem;
+      opacity: 0.65;
+    }
+
+    /* =========================================
+       ROLE REVEAL
+    ========================================= */
+
+    .role-reveal {
+      animation: roleAppear 0.45s ease both;
+    }
+
+    .role-caption {
+      color: #8696aa;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      font-size: 0.73rem;
+      margin-bottom: 18px;
+    }
+
+    #revealedRole {
+      max-width: 95vw;
+      margin: auto;
+
+      font-family: Georgia, "Times New Roman", serif;
+
+      font-size: clamp(3rem, 15vw, 7rem);
+      line-height: 1.05;
+      font-weight: 400;
+
+      overflow-wrap: break-word;
+    }
+
+    .role-player-number {
+      margin-top: 18px;
+      color: #7d8a9c;
+      font-size: 0.9rem;
+    }
+
+    @keyframes roleAppear {
+      from {
+        transform: scale(0.94);
+        opacity: 0;
+        filter: blur(5px);
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+        filter: blur(0);
+      }
+    }
+
+    /* =========================================
+       COMPLETION SCREEN
+    ========================================= */
+
+    #completeScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      text-align: center;
+      padding: 30px;
+
+      background:
+        radial-gradient(
+          circle at center,
+          #132842,
+          #060e19 55%,
+          #02060a
+        );
+    }
+
+    .complete-card {
+      width: min(500px, 100%);
+    }
+
+    .complete-symbol {
+      font-size: 3rem;
+      margin-bottom: 25px;
+    }
+
+    .complete-card h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(2.4rem, 10vw, 4.3rem);
+      line-height: 1.05;
+    }
+
+    .complete-card h2 span {
+      display: block;
+
+      font-family:
+        Inter,
+        system-ui,
+        sans-serif;
+
+      font-size: 0.4em;
+      margin-top: 13px;
+
+      color: #b5c2d2;
+    }
+
+    .complete-card p {
+      color: var(--muted);
+      margin: 26px auto 34px;
+      line-height: 1.7;
+    }
+
+    .again-btn {
+      width: 100%;
+      height: 56px;
+
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 15px;
+
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+
+      cursor: pointer;
+
+      font-weight: 650;
+    }
+
+    /* =========================================
+       MOBILE
+    ========================================= */
+
+    @media (max-width: 520px) {
+      #setupScreen {
+        padding-top: 42px;
+      }
+
+      .moon {
+        width: 180px;
+        height: 180px;
+      }
+
+      .custom-role-box {
+        flex-direction: column;
+      }
+
+      .add-btn {
+        height: 46px;
+      }
+
+      .role-row {
+        padding-left: 15px;
+      }
+
+      .quantity-btn {
+        width: 39px;
+        height: 39px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="moon"></div>
+  <div class="fog"></div>
+
+  <!-- =====================================
+       SETUP SCREEN
+  ====================================== -->
+
+  <main id="setupScreen">
+
+    <header class="hero">
+
+      <div class="eyebrow">
+        Werewolf Game
+      </div>
+
+      <h1>
+        狼人杀
+        <span>Role Assignment</span>
+      </h1>
+
+      <p class="subtitle">
+        选择本局游戏中的身份和数量，然后将手机依次传给每位玩家。
+        <br>
+        Choose the roles for this game, then pass the phone from player to player.
+      </p>
+
+    </header>
+
+
+    <!-- PRESET ROLES -->
+
+    <section class="section">
+
+      <div class="section-heading">
+
+        <div>
+          <h2>游戏身份 / Roles</h2>
+        </div>
+
+        <p>使用 + / − 调整数量</p>
+
+      </div>
+
+      <div
+        id="presetRoles"
+        class="roles-list"
+      ></div>
+
+    </section>
+
+
+    <!-- CUSTOM ROLES -->
+
+    <section class="section">
+
+      <div class="section-heading">
+
+        <div>
+          <h2>自定义身份 / Custom Roles</h2>
+        </div>
+
+      </div>
+
+      <div class="custom-role-box">
+
+        <input
+          id="customRoleInput"
+          type="text"
+          maxlength="30"
+          placeholder="输入身份名称 / Enter role name"
+        />
+
+        <button
+          id="addRoleBtn"
+          class="add-btn"
+        >
+          添加 / Add
+        </button>
+
+      </div>
+
+      <div
+        id="customRoles"
+        class="roles-list"
+        style="margin-top: 10px;"
+      ></div>
+
+    </section>
+
+  </main>
+
+
+  <!-- START BUTTON -->
+
+  <div
+    id="startPanel"
+    class="start-panel"
+  >
+
+    <div class="start-inner">
+
+      <div
+        id="playerCount"
+        class="player-count"
+      >
+        <strong>0</strong>
+        Players / 0 名玩家
+      </div>
+
+      <button
+        id="startBtn"
+        class="start-btn"
+        disabled
+      >
+        Start Assignment / 开始分配
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- =====================================
+       ROLE ASSIGNMENT SCREEN
+  ====================================== -->
+
+  <section
+    id="assignmentScreen"
+    class="hidden"
+  >
+
+    <div class="assignment-content">
+
+      <!-- Player waiting screen -->
+
+      <div id="playerWaiting">
+
+        <div class="player-label">
+          Current Player / 当前玩家
+        </div>
+
+        <div id="playerNumber">
+          Player 1
+        </div>
+
+      </div>
+
+
+      <!-- Role reveal -->
+
+      <div
+        id="roleReveal"
+        class="role-reveal hidden"
+      >
+
+        <div class="role-caption">
+          Your Role / 你的身份
+        </div>
+
+        <div id="revealedRole">
+          Werewolf
+        </div>
+
+        <div
+          id="rolePlayerNumber"
+          class="role-player-number"
+        >
+          Player 1
+        </div>
+
+      </div>
+
+
+      <!-- Long-press progress -->
+
+      <div
+        id="holdIndicator"
+        class="hold-indicator"
+      >
+
+        <svg viewBox="0 0 64 64">
+
+          <circle
+            class="progress-bg"
+            cx="32"
+            cy="32"
+            r="28"
+          ></circle>
+
+          <circle
+            class="progress-bar"
+            cx="32"
+            cy="32"
+            r="28"
+          ></circle>
+
+        </svg>
+
+        <div class="finger-icon">
+          ◉
+        </div>
+
+      </div>
+
+
+      <div
+        id="holdInstruction"
+        class="hold-instruction"
+      >
+        Press and hold for 1 second to reveal
+        <br>
+        长按 1 秒查看身份
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================
+       COMPLETE SCREEN
+  ====================================== -->
+
+  <section
+    id="completeScreen"
+    class="hidden"
+  >
+
+    <div class="complete-card">
+
+      <div class="complete-symbol">
+        ☾
+      </div>
+
+      <h2>
+        身份分配完成
+        <span>All Roles Assigned</span>
+      </h2>
+
+      <p>
+        所有玩家都已经查看自己的身份。
+        <br>
+        Everyone has received their role.
+      </p>
+
+      <button
+        id="newGameBtn"
+        class="again-btn"
+      >
+        New Game / 返回设置
+      </button>
+
+    </div>
+
+  </section>
+
+</div>
+
+
+<script>
+
+  /* =========================================
+     ROLE DATA
+  ========================================= */
+
+  const presetRoles = [
+    {
+      id: "werewolf",
+      zh: "狼人",
+      en: "Werewolf",
+      count: 0
+    },
+    {
+      id: "villager",
+      zh: "村民",
+      en: "Villager",
+      count: 0
+    },
+    {
+      id: "seer",
+      zh: "预言家",
+      en: "Seer",
+      count: 0
+    },
+    {
+      id: "witch",
+      zh: "女巫",
+      en: "Witch",
+      count: 0
+    },
+    {
+      id: "hunter",
+      zh: "猎人",
+      en: "Hunter",
+      count: 0
+    },
+    {
+      id: "guard",
+      zh: "守卫",
+      en: "Guard",
+      count: 0
+    }
+  ];
+
+  let customRoles = [];
+
+  let assignedRoles = [];
+
+  let currentPlayer = 0;
+
+  let roleVisible = false;
+
+  let holdTimer = null;
+
+  let isHolding = false;
+
+
+  /* =========================================
+     DOM
+  ========================================= */
+
+  const presetRolesContainer =
+    document.getElementById("presetRoles");
+
+  const customRolesContainer =
+    document.getElementById("customRoles");
+
+  const customRoleInput =
+    document.getElementById("customRoleInput");
+
+  const addRoleBtn =
+    document.getElementById("addRoleBtn");
+
+  const playerCount =
+    document.getElementById("playerCount");
+
+  const startBtn =
+    document.getElementById("startBtn");
+
+  const startPanel =
+    document.getElementById("startPanel");
+
+  const setupScreen =
+    document.getElementById("setupScreen");
+
+  const assignmentScreen =
+    document.getElementById("assignmentScreen");
+
+  const playerWaiting =
+    document.getElementById("playerWaiting");
+
+  const playerNumber =
+    document.getElementById("playerNumber");
+
+  const roleReveal =
+    document.getElementById("roleReveal");
+
+  const revealedRole =
+    document.getElementById("revealedRole");
+
+  const rolePlayerNumber =
+    document.getElementById("rolePlayerNumber");
+
+  const holdIndicator =
+    document.getElementById("holdIndicator");
+
+  const holdInstruction =
+    document.getElementById("holdInstruction");
+
+  const completeScreen =
+    document.getElementById("completeScreen");
+
+  const newGameBtn =
+    document.getElementById("newGameBtn");
+
+
+  /* =========================================
+     RENDER ROLES
+  ========================================= */
+
+  function renderPresetRoles() {
+
+    presetRolesContainer.innerHTML = "";
+
+    presetRoles.forEach(role => {
+
+      const row = createRoleRow(
+        role,
+        false
+      );
+
+      presetRolesContainer.appendChild(row);
+
+    });
+
+  }
+
+
+  function renderCustomRoles() {
+
+    customRolesContainer.innerHTML = "";
+
+    customRoles.forEach(role => {
+
+      const row = createRoleRow(
+        role,
+        true
+      );
+
+      customRolesContainer.appendChild(row);
+
+    });
+
+  }
+
+
+  function createRoleRow(role, isCustom) {
+
+    const row =
+      document.createElement("div");
+
+    row.className = "role-row";
+
+
+    /* ROLE NAME */
+
+    const info =
+      document.createElement("div");
+
+    info.className = "role-info";
+
+
+    const roleName =
+      document.createElement("div");
+
+    roleName.className = "role-name";
+
+    roleName.textContent =
+      isCustom
+        ? role.name
+        : role.zh;
+
+
+    info.appendChild(roleName);
+
+
+    if (!isCustom) {
+
+      const roleNameEn =
+        document.createElement("div");
+
+      roleNameEn.className =
+        "role-name-en";
+
+      roleNameEn.textContent =
+        role.en;
+
+      info.appendChild(roleNameEn);
+
+    }
+
+
+    row.appendChild(info);
+
+
+    /* QUANTITY */
+
+    const controls =
+      document.createElement("div");
+
+    controls.className =
+      "quantity-control";
+
+
+    const minus =
+      document.createElement("button");
+
+    minus.className =
+      "quantity-btn";
+
+    minus.textContent = "−";
+
+    minus.addEventListener(
+      "click",
+      () => {
+
+        if (role.count > 0) {
+          role.count--;
+        }
+
+        updateUI();
+
+      }
+    );
+
+
+    const quantity =
+      document.createElement("div");
+
+    quantity.className =
+      "quantity";
+
+    quantity.textContent =
+      role.count;
+
+
+    const plus =
+      document.createElement("button");
+
+    plus.className =
+      "quantity-btn";
+
+    plus.textContent = "+";
+
+    plus.addEventListener(
+      "click",
+      () => {
+
+        role.count++;
+
+        updateUI();
+
+      }
+    );
+
+
+    controls.appendChild(minus);
+    controls.appendChild(quantity);
+    controls.appendChild(plus);
+
+    row.appendChild(controls);
+
+
+    /* DELETE CUSTOM ROLE */
+
+    if (isCustom) {
+
+      const deleteButton =
+        document.createElement("button");
+
+      deleteButton.className =
+        "delete-role";
+
+      deleteButton.textContent =
+        "×";
+
+      deleteButton.title =
+        "Delete role";
+
+      deleteButton.addEventListener(
+        "click",
+        () => {
+
+          customRoles =
+            customRoles.filter(
+              item => item.id !== role.id
+            );
+
+          updateUI();
+
+        }
+      );
+
+      row.appendChild(deleteButton);
+
+    }
+
+
+    return row;
+
+  }
+
+
+  /* =========================================
+     UPDATE SETUP UI
+  ========================================= */
+
+  function updateUI() {
+
+    renderPresetRoles();
+
+    renderCustomRoles();
+
+    updatePlayerCount();
+
+  }
+
+
+  function updatePlayerCount() {
+
+    const allRoles = [
+      ...presetRoles,
+      ...customRoles
+    ];
+
+    const total =
+      allRoles.reduce(
+        (sum, role) =>
+          sum + role.count,
+        0
+      );
+
+
+    playerCount.innerHTML =
+      `<strong>${total}</strong> Players / ${total} 名玩家`;
+
+
+    startBtn.disabled =
+      total === 0;
+
+
+    if (total > 0) {
+
+      startBtn.textContent =
+        `Start Assignment · ${total} Players / 开始分配`;
+
+    } else {
+
+      startBtn.textContent =
+        "Start Assignment / 开始分配";
+
+    }
+
+  }
+
+
+  /* =========================================
+     ADD CUSTOM ROLE
+  ========================================= */
+
+  function addCustomRole() {
+
+    const name =
+      customRoleInput.value.trim();
+
+    if (!name) {
+      return;
+    }
+
+
+    customRoles.push({
+
+      id:
+        "custom-" +
+        Date.now() +
+        "-" +
+        Math.random(),
+
+      name: name,
+
+      count: 0
+
+    });
+
+
+    customRoleInput.value = "";
+
+    updateUI();
+
+    customRoleInput.focus();
+
+  }
+
+
+  addRoleBtn.addEventListener(
+    "click",
+    addCustomRole
+  );
+
+
+  customRoleInput.addEventListener(
+    "keydown",
+    event => {
+
+      if (event.key === "Enter") {
+        addCustomRole();
+      }
+
+    }
+  );
+
+
+  /* =========================================
+     SHUFFLE
+  ========================================= */
+
+  function shuffle(array) {
+
+    /*
+      Fisher-Yates shuffle.
+
+      This guarantees that we're simply
+      rearranging the roles instead of
+      randomly generating roles individually.
+
+      Therefore:
+
+      Werewolf × 3
+      Villager × 4
+      Seer × 1
+
+      will ALWAYS produce exactly those
+      quantities.
+    */
+
+    for (
+      let i = array.length - 1;
+      i > 0;
+      i--
+    ) {
+
+      const j =
+        Math.floor(
+          Math.random() * (i + 1)
+        );
+
+      [
+        array[i],
+        array[j]
+      ] =
+      [
+        array[j],
+        array[i]
+      ];
+
+    }
+
+    return array;
+
+  }
+
+
+  /* =========================================
+     START GAME
+  ========================================= */
+
+  startBtn.addEventListener(
+    "click",
+    startAssignment
+  );
+
+
+  function startAssignment() {
+
+    assignedRoles = [];
+
+
+    /* PRESET ROLES */
+
+    presetRoles.forEach(role => {
+
+      for (
+        let i = 0;
+        i < role.count;
+        i++
+      ) {
+
+        assignedRoles.push(
+          `${role.zh} / ${role.en}`
+        );
+
+      }
+
+    });
+
+
+    /* CUSTOM ROLES */
+
+    customRoles.forEach(role => {
+
+      for (
+        let i = 0;
+        i < role.count;
+        i++
+      ) {
+
+        assignedRoles.push(
+          role.name
+        );
+
+      }
+
+    });
+
+
+    if (assignedRoles.length === 0) {
+      return;
+    }
+
+
+    shuffle(assignedRoles);
+
+    currentPlayer = 0;
+
+    roleVisible = false;
+
+
+    setupScreen.classList.add(
+      "hidden"
+    );
+
+    startPanel.classList.add(
+      "hidden"
+    );
+
+    completeScreen.classList.add(
+      "hidden"
+    );
+
+    assignmentScreen.classList.remove(
+      "hidden"
+    );
+
+
+    showPlayerScreen();
+
+  }
+
+
+  /* =========================================
+     SHOW PLAYER
+  ========================================= */
+
+  function showPlayerScreen() {
+
+    roleVisible = false;
+
+    playerWaiting.classList.remove(
+      "hidden"
+    );
+
+    roleReveal.classList.add(
+      "hidden"
+    );
+
+
+    playerNumber.textContent =
+      `Player ${currentPlayer + 1}`;
+
+
+    holdInstruction.innerHTML =
+      `
+      Press and hold for 1 second to reveal
+      <br>
+      长按 1 秒查看身份
+      `;
+
+  }
+
+
+  /* =========================================
+     SHOW ROLE
+  ========================================= */
+
+  function showRole() {
+
+    roleVisible = true;
+
+
+    playerWaiting.classList.add(
+      "hidden"
+    );
+
+
+    revealedRole.textContent =
+      assignedRoles[currentPlayer];
+
+
+    rolePlayerNumber.textContent =
+      `Player ${currentPlayer + 1}`;
+
+
+    /*
+      Restart the animation every time.
+    */
+
+    roleReveal.classList.remove(
+      "role-reveal"
+    );
+
+    void roleReveal.offsetWidth;
+
+    roleReveal.classList.add(
+      "role-reveal"
+    );
+
+    roleReveal.classList.remove(
+      "hidden"
+    );
+
+
+    holdInstruction.innerHTML =
+      `
+      Press and hold for 1 second when finished
+      <br>
+      查看完毕后长按 1 秒
+      `;
+
+  }
+
+
+  /* =========================================
+     NEXT PLAYER
+  ========================================= */
+
+  function nextPlayer() {
+
+    currentPlayer++;
+
+
+    if (
+      currentPlayer >=
+      assignedRoles.length
+    ) {
+
+      finishAssignment();
+
+      return;
+
+    }
+
+
+    showPlayerScreen();
+
+  }
+
+
+  /* =========================================
+     FINISH
+  ========================================= */
+
+  function finishAssignment() {
+
+    assignmentScreen.classList.add(
+      "hidden"
+    );
+
+    completeScreen.classList.remove(
+      "hidden"
+    );
+
+  }
+
+
+  /* =========================================
+     LONG PRESS
+  ========================================= */
+
+  function beginHold(event) {
+
+    /*
+      Ignore extra fingers / extra pointer events.
+    */
+
+    if (isHolding) {
+      return;
+    }
+
+
+    if (
+      event.pointerType === "mouse" &&
+      event.button !== 0
+    ) {
+      return;
+    }
+
+
+    isHolding = true;
+
+
+    /*
+      Restart progress animation.
+    */
+
+    holdIndicator.classList.remove(
+      "holding"
+    );
+
+    void holdIndicator.offsetWidth;
+
+    holdIndicator.classList.add(
+      "holding"
+    );
+
+
+    holdTimer = setTimeout(
+      () => {
+
+        isHolding = false;
+
+        holdIndicator.classList.remove(
+          "holding"
+        );
+
+
+        /*
+          Small vibration on supported phones.
+        */
+
+        if (navigator.vibrate) {
+          navigator.vibrate(35);
+        }
+
+
+        if (!roleVisible) {
+
+          showRole();
+
+        } else {
+
+          nextPlayer();
+
+        }
+
+      },
+
+      1000
+    );
+
+  }
+
+
+  function cancelHold() {
+
+    if (!isHolding) {
+      return;
+    }
+
+
+    clearTimeout(holdTimer);
+
+    holdTimer = null;
+
+    isHolding = false;
+
+
+    holdIndicator.classList.remove(
+      "holding"
+    );
+
+  }
+
+
+  assignmentScreen.addEventListener(
+    "pointerdown",
+    beginHold
+  );
+
+
+  assignmentScreen.addEventListener(
+    "pointerup",
+    cancelHold
+  );
+
+
+  assignmentScreen.addEventListener(
+    "pointercancel",
+    cancelHold
+  );
+
+
+  assignmentScreen.addEventListener(
+    "pointerleave",
+    cancelHold
+  );
+
+
+  /*
+    Prevent mobile long-press context menu.
+  */
+
+  assignmentScreen.addEventListener(
+    "contextmenu",
+    event => event.preventDefault()
+  );
+
+
+  /* =========================================
+     NEW GAME
+  ========================================= */
+
+  newGameBtn.addEventListener(
+    "click",
+    () => {
+
+      completeScreen.classList.add(
+        "hidden"
+      );
+
+      setupScreen.classList.remove(
+        "hidden"
+      );
+
+      startPanel.classList.remove(
+        "hidden"
+      );
+
+    }
+  );
+
+
+  /* =========================================
+     INITIALIZE
+  ========================================= */
+
+  updateUI();
+
+</script>
+
+</body>
+</html>
